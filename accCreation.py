@@ -7,6 +7,8 @@ import getpass
 
 
 def userExist():
+    if not os.path.exists("user.yaml"):
+        return False
     with open("user.yaml", "r") as f:
         data = yaml.safe_load(f)
 
@@ -42,7 +44,7 @@ def createUser():
     print()
     print("Passwords Match.")
     print("User Registered.")
-    print("Exiting SecureDrop")
+    print("Exiting SecureDrop.")
 
     return True
 
