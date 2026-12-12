@@ -6,7 +6,7 @@ from Crypto.Random import get_random_bytes
 import getpass
 
 def verifyUser():
-    email = input("Enter Email Address: ")
+    email = input("Enter Email Address: ").strip().lower()
     password = getpass.getpass("Enter Password: ")
 
     with open("user.yaml", "r") as f:

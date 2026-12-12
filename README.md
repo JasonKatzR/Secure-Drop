@@ -1,4 +1,4 @@
-all files must be present for the program to work
+all files must be present and in the same directory for the program to work
 
 to run the program use python3 main.py or ./secure_drop
 
