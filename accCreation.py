@@ -4,7 +4,7 @@ from Crypto.Hash import SHA256
 from Crypto.Protocol.KDF import PBKDF2
 from Crypto.Random import get_random_bytes
 import getpass
-
+from certUtils import issueClientCert
 
 MIN_PASSWORD_LEN = 16
 
@@ -21,9 +21,9 @@ def userExist():
     return False
 
 def validatePassword(password):
-    if (not password.strip()):
+    if not password.strip():
         return False
-    if (len(password) < MIN_PASSWORD_LEN):
+    if len(password) < MIN_PASSWORD_LEN:
         return False
     return True
 
@@ -40,16 +40,23 @@ def createUser():
         print("Exiting SecureDrop.")
         return False
 
-    if (not validatePassword(password)):
+    if not validatePassword(password):
         print()
         print(f"Password does not meet the minimum length requirement of {MIN_PASSWORD_LEN} characters")
         print("Failed to register user")
         print("Exiting SecureDrop.")
         return False
 
-    if (password != password2):
+    if password != password2:
         print()
         print("Passwords do not match")
+        print("Failed to register user")
+        print("Exiting SecureDrop.")
+        return False
+
+    if not issueClientCert(email):
+        print()
+        print("Failed to generate client certificate (ensure ca.crt and ca.key exist).")
         print("Failed to register user")
         print("Exiting SecureDrop.")
         return False
@@ -58,11 +65,12 @@ def createUser():
         "full_name": fullName,
         "email": email,
     }
-
     userData = userData | create_salted_hash(password)
 
-    with open("user.yaml", "w") as f:
+    tmpFile = "user.yaml.tmp"
+    with open(tmpFile, "w") as f:
         yaml.safe_dump(userData, f)
+    os.replace(tmpFile, "user.yaml")
 
     print()
     print("Passwords Match.")

@@ -1,8 +1,8 @@
 # secure_channel.py
-import os
 import socket
 import ssl
 import struct
+from certUtils import getPeerEmail
 
 HANDSHAKE_TIMEOUT = 10
 MAX_MSG_SIZE = 16 * 1024 * 1024  # 16 MB per message
@@ -10,36 +10,6 @@ MAX_MSG_SIZE = 16 * 1024 * 1024  # 16 MB per message
 
 class SecureChannelError(Exception):
     pass
-
-
-def cert_paths(email, cert_dir="."):
-    # files named <email>.crt, <email>.key, plus ca.crt
-    return (os.path.join(cert_dir, f"{email}.crt"),
-            os.path.join(cert_dir, f"{email}.key"),
-            os.path.join(cert_dir, "ca.crt"))
-
-
-def check_own_cert(email, cert_file):
-    # our cert has to be for the email we logged in with
-    from cryptography import x509
-    from cryptography.x509.oid import NameOID
-
-    with open(cert_file, "rb") as f:
-        cert = x509.load_pem_x509_certificate(f.read())
-    names = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
-    return len(names) == 1 and names[0].value == email
-
-
-def get_peer_email(tls_socket):
-    cert = tls_socket.getpeercert()
-    if not cert:
-        return None
-    # should look like ((('commonName', 'alice@test.com'),),)
-    for rdn in cert.get("subject", ()):
-        for key, value in rdn:
-            if key == "commonName":
-                return value
-    return None
 
 
 def make_server_context(cert_file, key_file, ca_file):
@@ -69,7 +39,7 @@ def accept_secure(server_context, client_socket):
         client_socket.close()
         raise SecureChannelError(f"handshake failed: {e}")
 
-    peer = get_peer_email(tls_socket)
+    peer = getPeerEmail(tls_socket)
     if peer is None:
         tls_socket.close()
         raise SecureChannelError("peer cert has no email")
@@ -90,9 +60,9 @@ def secure_connect(ip, port, client_context, expected_email=None):
         tcp_socket.close()
         raise SecureChannelError(f"handshake failed: {e}")
 
-    peer = get_peer_email(tls_socket)
+    peer = getPeerEmail(tls_socket)
     # make sure cert email matches who we wanted
-    if peer is None or (expected_email is not None and peer != expected_email):
+    if peer is None or (expected_email is not None and peer != expected_email.strip().lower()):
         tls_socket.close()
         raise SecureChannelError(f"expected {expected_email} but peer is {peer}")
 
